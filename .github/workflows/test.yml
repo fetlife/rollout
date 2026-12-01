@@ -111,10 +111,10 @@ jobs:
             db: sqlite3
           - ruby-version: '3.1'
             activerecord: '~> 7.2.0'
-            db: sqlite3
+            db: postgresql
           - ruby-version: '2.7'
             activerecord: '~> 7.1.0'
-            db: sqlite3
+            db: postgresql
     env:
       ACTIVERECORD_VERSION: ${{ matrix.activerecord }}
       ROLLOUT_AR_ADAPTER: ${{ matrix.db }}

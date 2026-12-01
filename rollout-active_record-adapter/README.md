@@ -185,7 +185,8 @@ occupied destination is left unchanged.
 bundle exec rspec
 ```
 
-The suite defaults to SQLite. PostgreSQL and MySQL use the same examples:
+The suite defaults to SQLite, which needs Ruby 3.2 or newer. PostgreSQL and
+MySQL use the same examples:
 
 ```bash
 ROLLOUT_AR_ADAPTER=postgresql bundle exec rspec

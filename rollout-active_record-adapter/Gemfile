@@ -16,10 +16,8 @@ if activerecord_version && !activerecord_version.empty?
   gem 'activerecord', activerecord_version
 end
 
-if activerecord_version.to_s.match?(/7\./) || RUBY_VERSION < '3.0'
-  gem 'sqlite3', '~> 1.7'
-else
-  gem 'sqlite3', '>= 2.0'
+if ENV.fetch('ROLLOUT_AR_ADAPTER', 'sqlite3') == 'sqlite3'
+  gem 'sqlite3', '>= 2.10.2'
 end
 
 install_if -> { ENV['CI'] || ENV['ROLLOUT_AR_ADAPTER'] == 'postgresql' } do

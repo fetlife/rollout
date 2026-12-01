@@ -324,8 +324,8 @@ bundle exec rake spec:redis
 Optional connection settings: `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`. `REDIS_DB`
 overrides the default database 7 that is flushed before each example.
 
-Active Record adapter tests default to SQLite. PostgreSQL and MySQL are also
-supported:
+Active Record adapter tests default to SQLite, which needs Ruby 3.2 or newer.
+PostgreSQL and MySQL are also supported:
 
 ```bash
 bundle exec rake spec:active_record
