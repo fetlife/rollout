@@ -165,6 +165,12 @@ class Rollout
           .pick(:occurred_at)
       end
 
+      def feature_update_times(names)
+        events = @event_record.where(feature_name: names.map(&:to_s), feature_visible: true)
+        times = events.group(:feature_name).maximum(:occurred_at)
+        names.map { |name| times[name.to_s] }
+      end
+
       def delete_feature_events(name)
         @feature_record.transaction do
           @event_record.where(feature_name: name.to_s, feature_visible: true)
