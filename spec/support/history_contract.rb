@@ -3,6 +3,39 @@ RSpec.shared_examples "a rollout history backend" do
   let(:logging) { true }
   let(:feature) { :foo }
 
+  describe "#stale" do
+    let(:logging) { { global: true } }
+
+    it "uses the latest visible change and leaves feature state and history alone" do
+      allow(Time).to receive(:now).and_return(Time.utc(2026, 1, 1))
+      rollout.activate(:on)
+      rollout.activate(:off)
+      rollout.deactivate(:off)
+      rollout.activate(:hidden)
+      rollout.logging.delete(:hidden)
+      rollout.logging.without { rollout.activate(:unknown) }
+      rollout.activate(:edited)
+      allow(Time).to receive(:now).and_return(Time.utc(2026, 1, 2))
+      rollout.set_feature_data(:edited, description: "Updated")
+      cutoff = rollout.logging.updated_at(:edited)
+      events = rollout.logging.global_events
+      states = rollout.feature_states
+
+      expect(rollout.stale(before: cutoff).map(&:name)).to eq [:on, :off]
+      expect(rollout.stale(before: cutoff + 1).map(&:name)).to eq [:on, :off, :edited]
+      expect(rollout.feature_states).to eq states
+      expect(rollout.logging.global_events).to eq events
+    end
+
+    it "keeps batch timestamps aligned with repeated and missing names" do
+      rollout.activate(:on)
+      rollout.activate(:other)
+      names = [:other, :missing, :on, :other]
+      expect(backend.feature_update_times(names)).to eq names.map { |name| rollout.logging.updated_at(name) }
+      expect(backend.feature_update_times([])).to eq []
+    end
+  end
+
   it "persists feature events oldest-to-newest" do
     rollout.activate_percentage(feature, 50)
     rollout.activate_percentage(feature, 75)

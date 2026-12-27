@@ -184,6 +184,30 @@ feature.to_hash
 # => { percentage: 5.0, groups: [:caretakers], users: ["1"], data: {} }
 ```
 
+## Reviewing long-settled features
+
+Enable change history on the Rollout instances that write your features:
+
+```ruby
+rollout = Rollout.new(adapter: Rollout::Adapters::Redis.new($redis), logging: true)
+rollout.logging.updated_at(:chat) # Last recorded change, or nil
+
+cutoff = Time.now - 90 * 24 * 60 * 60
+rollout.stale(before: cutoff).each do |feature|
+  puts "#{feature.name} is at #{feature.percentage}%"
+end
+```
+
+`stale` returns `Rollout::Feature` objects in feature order. A feature must be
+at 0% or 100%, have no individual users or groups, and have a recorded change
+strictly before the given `Time`. Features without visible history are skipped.
+Changes made without logging do not advance the recorded time.
+
+This is a read-only list for review. Check for permanent switches and uses in
+your code before retiring anything. Redis and Active Record both support this
+query. Calling it without logging or with an adapter that lacks
+`feature_updated_at` raises `ArgumentError`.
+
 ## Defining features
 
 Describe each feature in its own YAML file, named after the feature. Rollout

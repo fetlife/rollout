@@ -107,8 +107,17 @@ class Rollout
       end
 
       def feature_updated_at(name)
-        _, score = @client.zrange(events_key(name), 0, 0, with_scores: true).first
-        ::Rollout::Redis::Codec.time_from_score(score) if score
+        update_time(@client.zrange(events_key(name), 0, 0, with_scores: true))
+      end
+
+      def feature_update_times(names)
+        return [] if names.empty?
+        return names.map { |name| feature_updated_at(name) } unless @client.respond_to?(:pipelined)
+
+        results = @client.pipelined do |pipeline|
+          names.each { |name| pipeline.zrange(events_key(name), 0, 0, with_scores: true) }
+        end
+        results.map { |rows| update_time(rows) }
       end
 
       def delete_feature_events(name)
@@ -116,6 +125,11 @@ class Rollout
       end
 
       private
+
+      def update_time(rows)
+        _, score = rows.first
+        ::Rollout::Redis::Codec.time_from_score(score) if score
+      end
 
       def record_global_event(event, history_length)
         @client.zadd(global_events_key, -event.timestamp, event.serialize)

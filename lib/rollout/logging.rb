@@ -58,6 +58,14 @@ class Rollout
         @adapter.feature_updated_at(feature_name)
       end
 
+      def update_times(feature_names)
+        if @adapter.respond_to?(:feature_update_times)
+          @adapter.feature_update_times(feature_names)
+        else
+          feature_names.map { |name| updated_at(name) }
+        end
+      end
+
       def last_event(feature_name)
         events(feature_name, limit: 1).last
       end

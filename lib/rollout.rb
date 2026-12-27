@@ -196,6 +196,15 @@ class Rollout
     @adapter.feature_names.map(&:to_sym)
   end
 
+  def stale(before:)
+    validate_stale_query!(before)
+    settled = multi_get(*features).select { |feature| settled?(feature) }
+    return [] if settled.empty?
+
+    times = logging.update_times(settled.map(&:name))
+    settled.zip(times).select { |_, time| time && time < before }.map(&:first)
+  end
+
   def feature_states(user = nil)
     multi_get(*features).each_with_object({}) do |f, hash|
       hash[f.name] = f.active?(user)
@@ -262,6 +271,18 @@ class Rollout
   end
 
   private
+
+  def validate_stale_query!(before)
+    raise ArgumentError, 'before must be a Time' unless before.is_a?(Time)
+    raise ArgumentError, 'stale requires logging to be enabled' unless respond_to?(:logging)
+    return if @adapter.respond_to?(:feature_updated_at)
+
+    raise ArgumentError, 'stale requires an adapter that implements feature_updated_at'
+  end
+
+  def settled?(feature)
+    (feature.percentage.zero? || feature.percentage == 100) && feature.users.empty? && feature.groups.empty?
+  end
 
   def logging_capture?
     respond_to?(:logging) && logging.logging_enabled?

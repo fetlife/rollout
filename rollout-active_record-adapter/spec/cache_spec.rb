@@ -85,6 +85,16 @@ RSpec.describe "Rollout ActiveRecord feature cache" do
     expect(select_count { adapter.fetch_features([:chat, :signup]) }).to eq 0
   end
 
+  it "loads last change times for settled features in one query" do
+    rollout = Rollout.new(adapter: adapter, logging: true)
+    [:chat, :signup, :inbox].each { |name| rollout.activate(name) }
+    cutoff = Time.now + 60
+
+    # Names, states and history on a cold read. Only states can be cached.
+    expect(select_count { rollout.stale(before: cutoff) }).to eq 3
+    expect(select_count { rollout.stale(before: cutoff) }).to eq 2
+  end
+
   it "invalidates a feature after a local write" do
     save(10)
     adapter.fetch_feature(:chat)

@@ -10,6 +10,25 @@ RSpec.describe "Rollout Redis history" do
   let(:logging) { true }
   let(:feature) { :foo }
 
+  it "pipelines the timestamp reads for settled features" do
+    rollout.activate(:one)
+    rollout.activate(:two)
+    expect($redis).to receive(:pipelined).once.and_call_original
+
+    expect(rollout.stale(before: Time.now + 60).map(&:name)).to eq [:one, :two]
+  end
+
+  it "also reads timestamps on clients without pipelining" do
+    client = double("client")
+    adapter = Rollout::Adapters::Redis.new(client)
+    expect(client).to receive(:zrange).with("feature:one:logging:events", 0, 0, with_scores: true)
+      .and_return([["event", -1_000_000]])
+    expect(client).to receive(:zrange).with("feature:two:logging:events", 0, 0, with_scores: true)
+      .and_return([])
+
+    expect(adapter.feature_update_times([:one, :two])).to eq [Time.at(1), nil]
+  end
+
   it "logs changes" do
     expect(rollout.logging.last_event(feature)).to be_nil
 
